@@ -36,7 +36,7 @@ class IntegracaoCadastrosAgendaTest {
             .andExpect(status().isNotFound()).andExpect(jsonPath("$.codigo").value("NAO_ENCONTRADO"));
         mvc.perform(post("/consultas").contentType(APPLICATION_JSON)
                 .content(consulta(paciente, especialista, inicio, "Neurologia")))
-            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("REGRA_NEGOCIO"));
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("PROFISSIONAL_INCOMPATIVEL"));
 
         long consulta = criar("/consultas", consulta(paciente, especialista, inicio, " cardiologia "));
         mvc.perform(get("/profissionais").param("especialidade", "Cardiologia"))

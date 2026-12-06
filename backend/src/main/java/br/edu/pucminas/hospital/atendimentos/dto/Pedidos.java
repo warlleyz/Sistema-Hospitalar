@@ -26,7 +26,9 @@ public final class Pedidos {
         @NotNull LocalDateTime inicioPrevisto,
         @NotBlank @Size(max = 1000) String descricao,
         @NotBlank @Size(max = 120) String tipoCirurgia,
-        @Size(max = 4000) String observacoesPreOperatorias) { }
+        @Size(max = 4000) String observacoesPreOperatorias,
+        @NotBlank @Size(max = 60) String salaCirurgica,
+        @NotNull LocalDateTime fimPrevisto) { }
     public record Transicao(@NotNull SituacaoAtendimento situacao, LocalDateTime momento) { }
     public record RegistroClinico(
         @NotBlank @Size(max = 4000) String observacoes,

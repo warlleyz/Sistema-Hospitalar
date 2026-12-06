@@ -10,7 +10,6 @@
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
     <header>
         <h1>Sistema Hospitalar</h1>
-        <p>Protótipo inicial - Sprint 1</p>
     </header>
 
     <nav aria-label="Navegação principal">
@@ -24,52 +23,32 @@
     </nav>
 
     <main id="conteudo" tabindex="-1">
-        <p class="prototype-notice">Protótipo estático: dados fictícios. Os formulários não salvam informações e as ações estão desabilitadas.</p>
-        <h2>Histórico Médico</h2>
-        <p>Consulta visual do histórico de atendimentos de um paciente.</p>
-
+        <h2>Histórico médico</h2>
         <section class="panel">
-            <h3>Selecionar paciente</h3>
-            <form>
-                <label for="paciente">Paciente</label>
-                <select id="paciente" name="paciente">
-                    <option>João Silva</option>
-                    <option>Maria Souza</option>
-                </select>
-
-                <button type="button" disabled>Consultar</button>
+            <form id="paciente-form">
+                <label>Paciente <select name="paciente" required></select></label>
+                <button disabled>Consultar</button>
             </form>
+            <p id="resultado" role="status"></p>
         </section>
-
-        <section class="panel">
-            <h3>Histórico de João Silva</h3>
-            <div class="table-container" role="region" aria-label="Tabela de dados com rolagem horizontal" tabindex="0">
-                <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Tipo</th>
-                            <th scope="col">Data</th>
-                            <th scope="col">Profissional</th>
-                            <th scope="col">Informação</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Consulta</td>
-                            <td>20/09/2026</td>
-                            <td>Ana Costa</td>
-                            <td>Consulta clínica realizada. Orientações de acompanhamento registradas.</td>
-                        </tr>
-                        <tr>
-                            <td>Internação</td>
-                            <td>05/10/2026</td>
-                            <td>Ana Costa</td>
-                            <td>Quarto 201. Acompanhamento durante a internação.</td>
-                        </tr>
-                    </tbody>
+        <section class="panel" id="historico" hidden>
+            <h3>Histórico</h3>
+            <h4>Atendimentos</h4>
+            <div class="table-container" role="region" aria-label="Atendimentos" tabindex="0">
+                <table id="atendimentos">
+                    <thead><tr><th>Modalidade</th><th>Data e hora</th><th>Profissional</th><th>Situação</th><th>Registro</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <h4>Internações</h4>
+            <div class="table-container" role="region" aria-label="Internações" tabindex="0">
+                <table id="internacoes">
+                    <thead><tr><th>Entrada</th><th>Alta</th><th>Quarto</th><th>Profissional</th><th>Situação</th><th>Observações</th></tr></thead>
+                    <tbody></tbody>
                 </table>
             </div>
         </section>
     </main>
+    <script type="module" src="js/historico.js"></script>
 </body>
 </html>

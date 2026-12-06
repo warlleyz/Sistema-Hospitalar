@@ -34,16 +34,21 @@ public class AtendimentoService implements ConsultaDisponibilidade {
         return criar(new Emergencia(p.pacienteId(), p.profissionalId(), p.entrada(), p.motivo(), p.prioridade()));
     }
     public AtendimentoResposta criarCirurgia(NovaCirurgia p) {
-        return criar(new Cirurgia(p.pacienteId(), p.profissionalId(), p.inicioPrevisto(), p.descricao(), p.tipoCirurgia(), p.observacoesPreOperatorias()));
+        return criar(new Cirurgia(p.pacienteId(), p.profissionalId(), p.inicioPrevisto(), p.descricao(),
+            p.tipoCirurgia(), p.observacoesPreOperatorias(), p.salaCirurgica(), p.fimPrevisto()));
     }
     private AtendimentoResposta criar(Atendimento a) {
         agenda.bloquear();
         cadastros.paciente(a.getPacienteId());
         a.validarProfissional(cadastros.profissional(a.getProfissionalId()));
-        if (agenda.ocupado(a.getProfissionalId(), a.getInicioPrevisto()))
+        var inicio = a.getInicioPrevisto();
+        var fim = a instanceof Cirurgia c ? c.getFimPrevisto() : inicio;
+        if (agenda.profissionalOcupado(a.getProfissionalId(), inicio, fim))
             throw new AtendimentoIndisponivelException("Profissional ja possui atendimento neste horario.");
-        if (agenda.pacienteOcupado(a.getPacienteId(), a.getInicioPrevisto()))
+        if (agenda.pacienteOcupado(a.getPacienteId(), inicio, fim))
             throw new AtendimentoIndisponivelException("Paciente ja possui atendimento neste horario.");
+        if (a instanceof Cirurgia c && agenda.salaOcupada(c.getSalaCirurgica(), inicio, fim))
+            throw new AtendimentoIndisponivelException("Sala cirurgica ja reservada neste periodo.");
         repository.saveAndFlush(a);
         agenda.reservar(a.getId(), a.getProfissionalId(), a.getInicioPrevisto());
         return AtendimentoResposta.de(a);
@@ -72,6 +77,8 @@ public class AtendimentoService implements ConsultaDisponibilidade {
             a.validarProfissional(cadastros.profissional(a.getProfissionalId()));
             if (a.getSituacao() != SituacaoAtendimento.EM_ATENDIMENTO && agenda.pacienteEmAtendimento(a.getPacienteId()))
                 throw new AtendimentoIndisponivelException("Paciente ja esta em atendimento.");
+            if (a instanceof Cirurgia c && c.getSalaCirurgica() != null && agenda.salaEmUso(c.getSalaCirurgica(), id))
+                throw new AtendimentoIndisponivelException("Sala cirurgica em uso.");
         }
         a.alterarSituacao(p.situacao(), p.momento());
         if (!a.reservaHorario()) agenda.liberar(id);

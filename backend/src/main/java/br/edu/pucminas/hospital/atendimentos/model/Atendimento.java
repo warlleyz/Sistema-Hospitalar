@@ -1,6 +1,7 @@
 package br.edu.pucminas.hospital.atendimentos.model;
 
 import br.edu.pucminas.hospital.compartilhado.contratos.ProfissionalResumo;
+import br.edu.pucminas.hospital.compartilhado.erros.ProfissionalIncompativelException;
 import br.edu.pucminas.hospital.compartilhado.erros.RegraNegocioException;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -45,7 +46,7 @@ public abstract class Atendimento {
 
     protected void conferirIdentidade(ProfissionalResumo profissional) {
         if (profissional == null || !profissionalId.equals(profissional.id()) || profissional.categoria() == null)
-            throw new RegraNegocioException("Profissional incompativel com o atendimento.");
+            throw new ProfissionalIncompativelException("Profissional incompativel com o atendimento.");
     }
     public void alterarSituacao(SituacaoAtendimento destino, LocalDateTime momento) {
         if (destino == null || !destinosPermitidos().contains(destino))

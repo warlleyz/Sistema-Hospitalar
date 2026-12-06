@@ -22,6 +22,7 @@ public class CadastrosTestConfig {
             case 11 -> Optional.of(new ProfissionalResumo(id, "Outro clinico", CategoriaProfissional.CLINICO_GERAL, "Clinica"));
             case 20 -> Optional.of(new ProfissionalResumo(id, "Especialista", CategoriaProfissional.ESPECIALISTA, "Cardiologia"));
             case 30 -> Optional.of(new ProfissionalResumo(id, "Cirurgiao", CategoriaProfissional.CIRURGIAO, "Cirurgia"));
+            case 31 -> Optional.of(new ProfissionalResumo(id, "Outro cirurgiao", CategoriaProfissional.CIRURGIAO, "Cirurgia"));
             default -> Optional.empty();
         };
     }
