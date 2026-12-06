@@ -27,6 +27,14 @@ public class TratadorErros {
     ResponseEntity<ErroApi> conflito(RegraNegocioException e) {
         return resposta(409, "REGRA_NEGOCIO", e.getMessage());
     }
+    @ExceptionHandler(QuartoSemVagasException.class)
+    ResponseEntity<ErroApi> quartoLotado(QuartoSemVagasException e) {
+        return resposta(409, "QUARTO_SEM_VAGAS", e.getMessage());
+    }
+    @ExceptionHandler(PacienteJaInternadoException.class)
+    ResponseEntity<ErroApi> pacienteInternado(PacienteJaInternadoException e) {
+        return resposta(409, "PACIENTE_JA_INTERNADO", e.getMessage());
+    }
     @ExceptionHandler(DependenciaIndisponivelException.class)
     ResponseEntity<ErroApi> indisponivel(DependenciaIndisponivelException e) {
         return resposta(503, "MODULO_INDISPONIVEL", e.getMessage());

@@ -2,12 +2,15 @@ package br.edu.pucminas.hospital.internacoes.service;
 
 import br.edu.pucminas.hospital.compartilhado.contratos.Cadastros;
 import br.edu.pucminas.hospital.compartilhado.erros.RecursoNaoEncontradoException;
+import br.edu.pucminas.hospital.compartilhado.erros.PacienteJaInternadoException;
 import br.edu.pucminas.hospital.internacoes.dto.*;
 import br.edu.pucminas.hospital.internacoes.dto.PedidosInternacao.*;
 import br.edu.pucminas.hospital.internacoes.model.Internacao;
 import br.edu.pucminas.hospital.internacoes.repository.InternacaoRepository;
 import br.edu.pucminas.hospital.quartos.service.QuartoService;
 import java.util.List;
+import java.util.Locale;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,10 +30,20 @@ public class InternacaoService {
     public InternacaoResposta registrarEntrada(NovaInternacao pedido) {
         cadastros.paciente(pedido.pacienteId());
         cadastros.profissional(pedido.profissionalId());
+        if (repository.existsByPacienteIdAndDataAltaEfetivaIsNull(pedido.pacienteId()))
+            throw new PacienteJaInternadoException();
         quartos.exigirVaga(pedido.quartoId());
         var internacao = new Internacao(pedido.pacienteId(), pedido.profissionalId(), pedido.quartoId(),
             pedido.dataEntrada(), pedido.dataPrevistaAlta(), pedido.observacoes());
-        return InternacaoResposta.de(repository.saveAndFlush(internacao));
+        try {
+            return InternacaoResposta.de(repository.saveAndFlush(internacao));
+        } catch (DataIntegrityViolationException conflito) {
+            // A restricao unica decide a disputa entre quartos com bloqueios independentes.
+            if (conflito.getMostSpecificCause().getMessage().toUpperCase(Locale.ROOT)
+                .contains("UK_INTERNACAO_PACIENTE_ATIVO"))
+                throw new PacienteJaInternadoException();
+            throw conflito;
+        }
     }
 
     @Transactional(readOnly = true)

@@ -67,7 +67,9 @@ class InternacaoApiTest {
             .andExpect(jsonPath("$.vagasDisponiveis").value(1));
         internar(entrada(2, 11, quartoId));
         mvc.perform(post("/internacoes").contentType(MediaType.APPLICATION_JSON).content(entrada(3, 10, quartoId)))
-            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("REGRA_NEGOCIO"));
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("QUARTO_SEM_VAGAS"))
+            .andExpect(result -> assertThat(result.getResolvedException())
+                .isInstanceOf(br.edu.pucminas.hospital.compartilhado.erros.QuartoSemVagasException.class));
         mvc.perform(get("/quartos/" + quartoId)).andExpect(jsonPath("$.vagasDisponiveis").value(0));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM internacao", Long.class)).isEqualTo(2);
     }
@@ -165,4 +167,53 @@ class InternacaoApiTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.vagasDisponiveis").value(0));
         mvc.perform(get("/quartos/" + quartoId)).andExpect(jsonPath("$.ocupacaoAtual").value(1));
     }
+
+    @Test void pacienteDuplicadoRetorna409EAltaPermiteNovaEntradaPreservandoHistorico() throws Exception {
+        long quartoId = quarto(2);
+        long anterior = internar(entrada(1, 10, quartoId));
+        mvc.perform(post("/internacoes").contentType(MediaType.APPLICATION_JSON).content(entrada(1, 11, quartoId)))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("PACIENTE_JA_INTERNADO"));
+        alta(anterior, "2026-11-21");
+        mvc.perform(get("/quartos/" + quartoId)).andExpect(jsonPath("$.ocupacaoAtual").value(0))
+            .andExpect(jsonPath("$.vagasDisponiveis").value(2));
+        long nova = internar(entrada(1, 11, quartoId).replace("2026-11-20", "2026-11-22"));
+        assertThat(nova).isNotEqualTo(anterior);
+        mvc.perform(get("/internacoes/paciente/1")).andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].id").value(anterior))
+            .andExpect(jsonPath("$[0].quartoId").value(quartoId))
+            .andExpect(jsonPath("$[0].dataEntrada").value("2026-11-20"))
+            .andExpect(jsonPath("$[0].dataAltaEfetiva").value("2026-11-21"))
+            .andExpect(jsonPath("$[1].situacao").value("ATIVA"));
+        mvc.perform(get("/quartos/" + quartoId)).andExpect(jsonPath("$.ocupacaoAtual").value(1))
+            .andExpect(jsonPath("$.vagasDisponiveis").value(1));
+    }
+
+    @Test void filtroIncluiVazioEParcialMasExcluiLotadoEAceitaOutrosPredicados() throws Exception {
+        long vazio = quarto(2);
+        var parcial = mvc.perform(post("/quartos").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"numero\":\"B-01\",\"andar\":2,\"capacidadeMaxima\":2}"))
+            .andExpect(status().isCreated()).andReturn();
+        long parcialId = mapper.readTree(parcial.getResponse().getContentAsString()).get("id").asLong();
+        var cheio = mvc.perform(post("/quartos").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"numero\":\"C-01\",\"andar\":3,\"capacidadeMaxima\":1}"))
+            .andExpect(status().isCreated()).andReturn();
+        long cheioId = mapper.readTree(cheio.getResponse().getContentAsString()).get("id").asLong();
+        internar(entrada(1, 10, parcialId));
+        internar(entrada(2, 10, cheioId));
+        mvc.perform(get("/quartos?comVagas=true")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].id").value(vazio))
+            .andExpect(jsonPath("$[0].ocupacaoAtual").value(0))
+            .andExpect(jsonPath("$[0].vagasDisponiveis").value(2))
+            .andExpect(jsonPath("$[1].id").value(parcialId))
+            .andExpect(jsonPath("$[1].ocupacaoAtual").value(1))
+            .andExpect(jsonPath("$[1].vagasDisponiveis").value(1));
+        mvc.perform(get("/quartos?comVagas=false")).andExpect(jsonPath("$.length()").value(3));
+        mvc.perform(get("/quartos")).andExpect(jsonPath("$.length()").value(3));
+        mvc.perform(get("/quartos?comVagas=invalido")).andExpect(status().isBadRequest());
+        assertThat(quartos.filtrar(q -> q.andar() == 3)).extracting(q -> q.id()).containsExactly(cheioId);
+    }
+
+    @Autowired br.edu.pucminas.hospital.quartos.service.QuartoService quartos;
 }

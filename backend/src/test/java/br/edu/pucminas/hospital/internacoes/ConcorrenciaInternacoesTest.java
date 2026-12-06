@@ -1,6 +1,8 @@
 package br.edu.pucminas.hospital.internacoes;
 
 import br.edu.pucminas.hospital.compartilhado.erros.RegraNegocioException;
+import br.edu.pucminas.hospital.compartilhado.erros.PacienteJaInternadoException;
+import br.edu.pucminas.hospital.compartilhado.erros.QuartoSemVagasException;
 import br.edu.pucminas.hospital.internacoes.dto.PedidosInternacao.*;
 import br.edu.pucminas.hospital.internacoes.service.InternacaoService;
 import br.edu.pucminas.hospital.quartos.dto.PedidosQuarto.*;
@@ -13,6 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import static org.assertj.core.api.Assertions.*;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:concorrencia-internacoes;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000")
@@ -21,6 +26,7 @@ class ConcorrenciaInternacoesTest {
     @Autowired QuartoService quartos;
     @Autowired InternacaoService internacoes;
     @Autowired JdbcTemplate jdbc;
+    @Autowired PlatformTransactionManager transacoes;
     private final LocalDate entrada = LocalDate.of(2026, 11, 20);
 
     @BeforeEach void limpar() {
@@ -70,6 +76,54 @@ class ConcorrenciaInternacoesTest {
         assertThat(quartos.consultar(id).vagasDisponiveis()).isZero();
     }
 
+    @RepeatedTest(5)
+    void mesmoPacienteEmQuartosDiferentesTemUmaUnicaEntradaAtiva() throws Exception {
+        long a = quartos.cadastrar(quarto("P-A", 1)).id();
+        long b = quartos.cadastrar(quarto("P-B", 1)).id();
+        var resultados = disputar(() -> tentarPaciente(pedido(1, 10, a)),
+            () -> tentarPaciente(pedido(1, 11, b)));
+        assertThat(resultados).containsExactlyInAnyOrder(true, false);
+        assertThat(jdbc.queryForObject(
+            "SELECT COUNT(*) FROM internacao WHERE paciente_id = 1 AND data_alta_efetiva IS NULL", Long.class))
+            .isEqualTo(1);
+        assertThat(quartos.consultar(a).ocupacaoAtual() + quartos.consultar(b).ocupacaoAtual()).isEqualTo(1);
+        assertThat(quartos.consultar(a).vagasDisponiveis() + quartos.consultar(b).vagasDisponiveis()).isEqualTo(1);
+    }
+
+    private boolean tentarPaciente(NovaInternacao pedido) {
+        try { internacoes.registrarEntrada(pedido); return true; }
+        catch (PacienteJaInternadoException conflito) { return false; }
+    }
+
+    @Test void restricaoDoBancoProtegePacienteMesmoSemValidacaoPrevia() throws Exception {
+        long a = quartos.cadastrar(quarto("BANCO-A", 1)).id();
+        long b = quartos.cadastrar(quarto("BANCO-B", 1)).id();
+        var validacoes = new CyclicBarrier(2);
+        var resultados = disputar(() -> inserirDiretamente(a, validacoes),
+            () -> inserirDiretamente(b, validacoes));
+        assertThat(resultados).containsExactlyInAnyOrder(true, false);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM internacao WHERE paciente_id = 1", Long.class))
+            .isEqualTo(1);
+    }
+
+    private boolean inserirDiretamente(long quartoId, CyclicBarrier barreira) {
+        try {
+            return new TransactionTemplate(transacoes).execute(status -> {
+                assertThat(jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM internacao WHERE paciente_id = 1 AND data_alta_efetiva IS NULL", Long.class))
+                    .isZero();
+                try { barreira.await(5, TimeUnit.SECONDS); }
+                catch (Exception falha) { throw new IllegalStateException(falha); }
+                jdbc.update("INSERT INTO internacao(paciente_id, profissional_id, quarto_id, data_entrada) VALUES (1, 10, ?, ?)",
+                    quartoId, entrada);
+                return true;
+            });
+        } catch (DataIntegrityViolationException conflito) {
+            assertThat(conflito.getMostSpecificCause().getMessage()).containsIgnoringCase("uk_internacao_paciente_ativo");
+            return false;
+        }
+    }
+
     @Test void reducaoDeCapacidadeEEntradaNaoProduzemSuperlotacao() throws Exception {
         long id = quartos.cadastrar(quarto("C-2", 2)).id();
         internacoes.registrarEntrada(pedido(1, 10, id));
@@ -103,6 +157,6 @@ class ConcorrenciaInternacoesTest {
 
     private boolean tentarEntrada(NovaInternacao pedido) {
         try { internacoes.registrarEntrada(pedido); return true; }
-        catch (RegraNegocioException conflito) { return false; }
+        catch (QuartoSemVagasException conflito) { return false; }
     }
 }
