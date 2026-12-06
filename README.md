@@ -29,7 +29,7 @@ cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
-O build integrado foi validado com **59 testes, sem falhas ou erros** e gera
+O build da Sprint 3 foi validado com **67 testes, sem falhas, erros ou testes ignorados** e gera
 `backend/target/hospital-0.0.1-SNAPSHOT.jar`. Para executar o JAR a partir de `backend/`:
 
 ```bash
@@ -62,6 +62,7 @@ decisões de implementação estão na entrega consolidada.
 ## Documentação de entrega
 
 - [Entrega consolidada, decisões e critérios](docs/EntregaSprint2.md).
+- [Quartos e internações: Sprint 3, contratos e demonstração](docs/EntregaSprint3.md).
 - [Diagrama de classes atualizado](docs/diagrama-classes.md).
 
 ## Integrantes e contribuições
@@ -74,10 +75,12 @@ decisões de implementação estão na entrega consolidada.
 
 ## Sprint 1 e limites do escopo
 
-As sete telas em [frontend/](frontend/index.html) permanecem como protótipo estático,
-com dados fictícios e ações desabilitadas; não estão conectadas à API. A Sprint 2
-fornece o backend solicitado pelo enunciado. A entrega consolidada explicita as
-decisões técnicas onde os PDFs não detalham as regras.
+As telas de [quartos](http://localhost:8080/quartos.html) e
+[internações](http://localhost:8080/internacoes.html) estão integradas à API na Sprint 3.
+São incluídas no JAR pelo Maven; abra esses endereços após iniciar a aplicação.
+Os cadastros de pacientes e profissionais devem existir na API para registrar entradas.
+As demais telas continuam como protótipos da Sprint 1, sob responsabilidade das outras frentes.
+A entrega consolidada explicita as decisões técnicas onde os PDFs não detalham as regras.
 
 Preservados: [diagrama original](docs/sprint-1/diagrama-classes.svg),
 [Mermaid original](docs/sprint-1/diagrama-classes.md), [cartões CRC](docs/sprint-1/cartoes-crc.docx).

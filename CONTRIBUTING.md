@@ -9,4 +9,5 @@ entre módulos devem ser combinadas com os responsáveis.
 
 Execute `mvnw clean verify` em `backend/` antes da integração. Não edite migrações
 já aplicadas: adicione novas. Não versione banco local, credenciais ou arquivos de
-build. As telas em `frontend/` permanecem protótipos estáticos.
+build. As telas de quartos e internações em `frontend/` usam a API; as demais
+permanecem protótipos estáticos.
