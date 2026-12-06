@@ -23,7 +23,7 @@ public class QuartoService {
 
     public QuartoResposta cadastrar(NovoQuarto pedido) {
         conferirNumeroLivre(pedido.numero(), null);
-        var quarto = repository.saveAndFlush(new Quarto(pedido.numero(), pedido.andar(), pedido.capacidadeMaxima()));
+        var quarto = repository.saveAndFlush(new Quarto(pedido.numero(), pedido.andar(), pedido.capacidadeMaxima(), pedido.tipo()));
         return QuartoResposta.de(quarto, 0);
     }
 
@@ -44,7 +44,7 @@ public class QuartoService {
         if (pedido.capacidadeMaxima() < ativas)
             throw new RegraNegocioException("Capacidade nao pode ser menor que a ocupacao atual.");
         conferirNumeroLivre(pedido.numero(), quarto.getNumero());
-        quarto.atualizar(pedido.numero(), pedido.andar(), pedido.capacidadeMaxima());
+        quarto.atualizar(pedido.numero(), pedido.andar(), pedido.capacidadeMaxima(), pedido.tipo());
         repository.flush();
         return QuartoResposta.de(quarto, ativas);
     }

@@ -6,6 +6,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import br.edu.pucminas.hospital.compartilhado.contratos.*;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -14,6 +17,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class DependenciasInternacoesTest {
     @Autowired MockMvc mvc;
+    @TestBean(methodName = "cadastrosSemModulos", enforceOverride = true)
+    Cadastros cadastros;
+
+    static Cadastros cadastrosSemModulos() {
+        var modulos = new StaticListableBeanFactory();
+        return new Cadastros(modulos.getBeanProvider(ConsultaPacientes.class),
+            modulos.getBeanProvider(ConsultaProfissionais.class));
+    }
 
     @Test void semModuloPacienteRetorna503() throws Exception {
         var quarto = mvc.perform(post("/quartos").contentType(MediaType.APPLICATION_JSON)
