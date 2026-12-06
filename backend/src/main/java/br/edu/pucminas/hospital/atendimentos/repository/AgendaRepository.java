@@ -20,6 +20,17 @@ public class AgendaRepository {
         jdbc.update("INSERT INTO reserva_agenda(atendimento_id, profissional_id, inicio_previsto) VALUES (?, ?, ?)",
             atendimento, profissional, inicio);
     }
+    public boolean pacienteOcupado(Long paciente, LocalDateTime inicio) {
+        return jdbc.queryForObject("""
+            SELECT COUNT(*) FROM reserva_agenda r JOIN atendimento a ON a.id = r.atendimento_id
+            WHERE a.paciente_id = ? AND r.inicio_previsto = ?
+            """, Long.class, paciente, inicio) > 0;
+    }
+    public boolean pacienteEmAtendimento(Long paciente) {
+        return jdbc.queryForObject("""
+            SELECT COUNT(*) FROM atendimento WHERE paciente_id = ? AND situacao = 'EM_ATENDIMENTO'
+            """, Long.class, paciente) > 0;
+    }
     public void liberar(Long atendimento) {
         jdbc.update("DELETE FROM reserva_agenda WHERE atendimento_id = ?", atendimento);
     }

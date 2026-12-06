@@ -85,6 +85,23 @@ class AtendimentoApiTest {
         mvc.perform(get("/atendimentos/disponibilidade?profissionalId=10&inicio=2026-11-20T10:00:00"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.disponivel").value(false));
     }
+    @Test void pacienteNaoPodeReservarMesmoHorarioComOutroProfissional() throws Exception {
+        long id = criar("consultas", rotina(1, 10));
+        mvc.perform(post("/consultas").contentType(MediaType.APPLICATION_JSON).content(rotina(1, 11)))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("ATENDIMENTO_INDISPONIVEL"));
+        transicao("consultas", id, "CANCELADA", null);
+        criar("consultas", rotina(1, 11));
+    }
+    @Test void pacienteNaoPodeIniciarOutroAtendimentoAntesDaConclusao() throws Exception {
+        long primeiro = criar("consultas", rotina(1, 10));
+        long segundo = criar("consultas", rotina(1, 11).replace("T10:00:00", "T11:00:00"));
+        transicao("consultas", primeiro, "EM_ATENDIMENTO", "2026-11-20T10:00:00");
+        mvc.perform(patch("/consultas/" + segundo + "/situacao").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"situacao\":\"EM_ATENDIMENTO\",\"momento\":\"2026-11-20T11:00:00\"}"))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("ATENDIMENTO_INDISPONIVEL"));
+        transicao("consultas", primeiro, "CONCLUIDA", "2026-11-20T11:00:00");
+        transicao("consultas", segundo, "EM_ATENDIMENTO", "2026-11-20T11:00:00");
+    }
     @Test void especializadaExigeCompatibilidade() throws Exception {
         String json = "{\"tipo\":\"ESPECIALIZADA\",\"pacienteId\":1,\"profissionalId\":20,\"inicioPrevisto\":\"2026-11-20T10:00:00\",\"motivo\":\"Revisao\",\"especialidade\":\"Cardiologia\"}";
         mvc.perform(post("/consultas").contentType(MediaType.APPLICATION_JSON).content(json.replace("Cardiologia", "Neurologia")))

@@ -27,6 +27,10 @@ public class TratadorErros {
     ResponseEntity<ErroApi> conflito(RegraNegocioException e) {
         return resposta(409, "REGRA_NEGOCIO", e.getMessage());
     }
+    @ExceptionHandler(AtendimentoIndisponivelException.class)
+    ResponseEntity<ErroApi> atendimentoIndisponivel(AtendimentoIndisponivelException e) {
+        return resposta(409, "ATENDIMENTO_INDISPONIVEL", e.getMessage());
+    }
     @ExceptionHandler(DependenciaIndisponivelException.class)
     ResponseEntity<ErroApi> indisponivel(DependenciaIndisponivelException e) {
         return resposta(503, "MODULO_INDISPONIVEL", e.getMessage());

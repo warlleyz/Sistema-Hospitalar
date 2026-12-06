@@ -41,7 +41,9 @@ public class AtendimentoService implements ConsultaDisponibilidade {
         cadastros.paciente(a.getPacienteId());
         a.validarProfissional(cadastros.profissional(a.getProfissionalId()));
         if (agenda.ocupado(a.getProfissionalId(), a.getInicioPrevisto()))
-            throw new RegraNegocioException("Profissional ja possui atendimento neste horario.");
+            throw new AtendimentoIndisponivelException("Profissional ja possui atendimento neste horario.");
+        if (agenda.pacienteOcupado(a.getPacienteId(), a.getInicioPrevisto()))
+            throw new AtendimentoIndisponivelException("Paciente ja possui atendimento neste horario.");
         repository.saveAndFlush(a);
         agenda.reservar(a.getId(), a.getProfissionalId(), a.getInicioPrevisto());
         return AtendimentoResposta.de(a);
@@ -68,6 +70,8 @@ public class AtendimentoService implements ConsultaDisponibilidade {
         if (p.situacao() == SituacaoAtendimento.EM_ATENDIMENTO) {
             cadastros.paciente(a.getPacienteId());
             a.validarProfissional(cadastros.profissional(a.getProfissionalId()));
+            if (a.getSituacao() != SituacaoAtendimento.EM_ATENDIMENTO && agenda.pacienteEmAtendimento(a.getPacienteId()))
+                throw new AtendimentoIndisponivelException("Paciente ja esta em atendimento.");
         }
         a.alterarSituacao(p.situacao(), p.momento());
         if (!a.reservaHorario()) agenda.liberar(id);
