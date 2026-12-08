@@ -51,7 +51,9 @@
                 <label hidden>Fim previsto <input name="fimPrevisto" type="datetime-local"></label>
                 <label hidden>Tipo de cirurgia <input name="tipoCirurgia" maxlength="120"></label>
                 <label hidden>Observações pré-operatórias <textarea name="observacoesPreOperatorias" maxlength="4000"></textarea></label>
-                <button disabled>Registrar</button>
+                <button type="submit" disabled>Registrar</button>
+                <button type="button" id="verificar-horario">Consultar horário</button>
+                <p id="disponibilidade" role="status"></p>
             </form>
             <p id="resultado" role="status"></p>
         </section>

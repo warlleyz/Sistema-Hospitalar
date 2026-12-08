@@ -8,7 +8,10 @@ const editor = document.querySelector('#editar');
 const edit = editor.elements;
 const filters = document.querySelector('#filtros-atendimentos');
 const filterStatus = document.querySelector('#filtros-status');
+const checkSlot = document.querySelector('#verificar-horario');
+const slotStatus = document.querySelector('#disponibilidade');
 let listVersion = 0;
+let slotVersion = 0;
 
 const resources = {
     ROTINA: 'consultas',
@@ -103,6 +106,40 @@ async function submit(button, action, message) {
     }
 }
 
+function clearSlot() {
+    ++slotVersion;
+    slotStatus.textContent = '';
+}
+
+for (const field of [fields.modalidade, fields.profissionalId, fields.inicioPrevisto]) {
+    field.addEventListener('input', clearSlot);
+}
+
+checkSlot.addEventListener('click', async () => {
+    const profissionalId = fields.profissionalId.value;
+    const inicio = fields.inicioPrevisto.value;
+    if (!profissionalId || !inicio) {
+        slotStatus.textContent = 'Selecione o profissional e o horário para consultar.';
+        return;
+    }
+    const version = ++slotVersion;
+    checkSlot.disabled = true;
+    slotStatus.textContent = 'Consultando horário…';
+    try {
+        const query = new URLSearchParams({ profissionalId, inicio });
+        const { disponivel } = await api('/atendimentos/disponibilidade?' + query);
+        if (version === slotVersion) {
+            slotStatus.textContent = disponivel
+                ? 'Profissional disponível no início informado. A reserva é confirmada ao registrar.'
+                : 'Profissional indisponível no início informado.';
+        }
+    } catch (error) {
+        if (version === slotVersion) slotStatus.textContent = error.message;
+    } finally {
+        checkSlot.disabled = false;
+    }
+});
+
 fields.modalidade.addEventListener('change', updateForm);
 filters.addEventListener('submit', async event => {
     event.preventDefault();
@@ -134,6 +171,7 @@ form.addEventListener('submit', event => {
     submit(event.submitter, async () => {
         await api('/' + resources[modalidade], 'POST', payload);
         form.reset();
+        clearSlot();
         updateForm();
     }, 'Atendimento registrado.');
 });
@@ -160,8 +198,9 @@ try {
     options(fields.profissionalId, professionalRecords);
     options(filters.elements.pacienteId, patientRecords, 'Todos');
     options(filters.elements.profissionalId, professionalRecords, 'Todos');
-    form.querySelector('button').disabled = !patients.size || !professionals.size;
-    if (form.querySelector('button').disabled) result.textContent = 'Cadastre um paciente e um profissional para registrar atendimentos.';
+    const register = form.querySelector('button[type="submit"]');
+    register.disabled = !patients.size || !professionals.size;
+    if (register.disabled) result.textContent = 'Cadastre um paciente e um profissional para registrar atendimentos.';
     await refresh();
 } catch (error) {
     result.textContent = error.message;
