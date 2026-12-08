@@ -3,16 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profissionais - Sistema Hospitalar</title>
+    <title>Profissionais da Saúde - Sistema Hospitalar</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-    <header>
-        <h1>Sistema Hospitalar</h1>
-        <p>Protótipo inicial - Sprint 1</p>
-    </header>
-
+    <header><h1>Sistema Hospitalar</h1><p>Gestão hospitalar - Sprint 3</p></header>
     <nav aria-label="Navegação principal">
         <a href="index.html">Início</a>
         <a href="pacientes.html">Pacientes</a>
@@ -21,64 +17,53 @@
         <a href="internacoes.html">Internações</a>
         <a href="quartos.html">Quartos</a>
         <a href="historico.html">Histórico</a>
+        <a href="indicadores.html">Indicadores</a>
     </nav>
-
     <main id="conteudo" tabindex="-1">
-        <p class="prototype-notice">Protótipo estático: dados fictícios. Os formulários não salvam informações e as ações estão desabilitadas.</p>
         <h2>Profissionais da Saúde</h2>
-        <p>Cadastro e visualização inicial dos profissionais.</p>
-
         <section class="panel">
-            <h3>Novo profissional</h3>
-            <form>
+            <h3 id="form-title">Novo profissional</h3>
+            <form id="cadastro" data-recurso="profissionais">
                 <label for="nome">Nome</label>
-                <input id="nome" name="nome" type="text" placeholder="Nome completo">
-
-                <label for="registro-profissional">Registro profissional</label>
-                <input id="registro-profissional" name="registro-profissional" type="text" placeholder="CRM ou registro equivalente">
-
+                <input id="nome" name="nome" type="text" maxlength="120" required>
+                <label for="registroProfissional">Registro profissional</label>
+                <input id="registroProfissional" name="registroProfissional" type="text" maxlength="60" required>
+                <label for="categoria">Categoria</label>
+                <select id="categoria" name="categoria" required><option value="">Selecione</option><option value="CLINICO_GERAL">Clínico geral</option><option value="ESPECIALISTA">Especialista</option><option value="CIRURGIAO">Cirurgião</option></select>
                 <label for="especialidade">Especialidade</label>
-                <input id="especialidade" name="especialidade" type="text" placeholder="Especialidade">
-
+                <input id="especialidade" name="especialidade" type="text" maxlength="120" required>
+                <label for="areaCirurgica">Área cirúrgica</label>
+                <input id="areaCirurgica" name="areaCirurgica" type="text" maxlength="120" disabled>
                 <label for="telefone">Telefone</label>
-                <input id="telefone" name="telefone" type="text" placeholder="(00) 00000-0000">
-
-                <label for="e-mail">E-mail</label>
-                <input id="e-mail" name="e-mail" type="email" placeholder="email@exemplo.com">
-
-                <button type="button" disabled>Cadastrar</button>
+                <input id="telefone" name="telefone" type="text" maxlength="30" required>
+                <label for="email">E-mail</label>
+                <input id="email" name="email" type="email" maxlength="254" required>
+                <button type="submit" id="salvar">Cadastrar</button>
+                <button type="button" id="cancelar" hidden>Cancelar edição</button>
             </form>
+            <p id="form-status" role="status" aria-live="polite"></p>
         </section>
-
         <section class="panel">
             <h3>Profissionais cadastrados</h3>
-            <div class="table-container" role="region" aria-label="Tabela de dados com rolagem horizontal" tabindex="0">
+            <form id="filtros">
+                <label for="filtro-especialidade">Especialidade</label>
+                <input id="filtro-especialidade" name="especialidade" maxlength="120">
+                <label for="filtro-inicio">Disponível no horário</label>
+                <input id="filtro-inicio" name="inicio" type="datetime-local">
+                <button type="submit">Filtrar</button>
+                <button type="reset">Limpar filtros</button>
+            </form>
+            <button type="button" id="atualizar">Atualizar lista</button>
+            <p id="lista-status" role="status" aria-live="polite"></p>
+            <div class="table-container" role="region" aria-label="Tabela de dados" tabindex="0">
                 <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Nome</th>
-                            <th scope="col">Registro</th>
-                            <th scope="col">Especialidade</th>
-                            <th scope="col">Telefone</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Ana Costa</td>
-                            <td>CRM 12345</td>
-                            <td>Clínica Geral</td>
-                            <td>(31) 97777-3333</td>
-                        </tr>
-                        <tr>
-                            <td>Carlos Lima</td>
-                            <td>CRM 67890</td>
-                            <td>Cardiologia</td>
-                            <td>(31) 96666-4444</td>
-                        </tr>
-                    </tbody>
+                    <thead><tr><th scope="col" data-campo="nome">Nome</th><th scope="col" data-campo="registroProfissional">Registro</th><th scope="col" data-campo="categoria">Categoria</th><th scope="col" data-campo="especialidade">Especialidade</th><th scope="col" data-campo="telefone">Telefone</th><th scope="col">Ações</th></tr></thead>
+                    <tbody id="registros"></tbody>
                 </table>
             </div>
         </section>
     </main>
+    <script src="js/api.js" defer></script>
+    <script src="js/cadastros.js" defer></script>
 </body>
 </html>
