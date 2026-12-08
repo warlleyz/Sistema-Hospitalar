@@ -11,24 +11,41 @@ const admissions = document.querySelector('#internacoes tbody');
 let professionals = new Map();
 let rooms = new Map();
 
+select.addEventListener('change', () => {
+    panel.hidden = true;
+    status.textContent = '';
+});
+
 form.addEventListener('submit', async event => {
     event.preventDefault();
     panel.hidden = true;
     button.disabled = true;
+    const patientId = select.value;
+    select.disabled = true;
     status.textContent = 'Consultando histórico…';
     try {
-        const history = await api('/pacientes/' + encodeURIComponent(select.value) + '/historico');
+        const history = await api('/pacientes/' + encodeURIComponent(patientId) + '/historico');
         panel.querySelector('h3').textContent = 'Histórico de ' + history.paciente.nome;
         attendance.replaceChildren();
         admissions.replaceChildren();
         for (const item of history.atendimentos) {
-            const notes = [item.motivo, item.observacoes, item.especialidade, item.encaminhamento, item.prioridade,
-                item.salaCirurgica, item.observacoesPreOperatorias, item.observacoesPosOperatorias].filter(Boolean).join(' · ');
-            row(attendance, [item.modalidade, displayDate(item.inicioPrevisto), professionals.get(item.profissionalId) ??
-                item.profissionalId, item.situacao, notes]);
+            const notes = [
+                ['Motivo', item.motivo],
+                ['Observações', item.observacoes],
+                ['Especialidade', item.especialidade],
+                ['Encaminhamento', item.encaminhamento],
+                ['Prioridade', item.prioridade],
+                ['Tipo de cirurgia', item.tipoCirurgia],
+                ['Sala', item.salaCirurgica],
+                ['Pré-operatório', item.observacoesPreOperatorias],
+                ['Pós-operatório', item.observacoesPosOperatorias]
+            ].filter(([, value]) => value).map(([label, value]) => label + ': ' + value).join(' · ');
+            row(attendance, [item.modalidade, displayDate(item.inicioPrevisto), displayDate(item.inicioEfetivo),
+                displayDate(item.fimEfetivo), professionals.get(item.profissionalId) ?? item.profissionalId,
+                item.situacao, notes]);
         }
         for (const item of history.internacoes) {
-            row(admissions, [displayDate(item.dataEntrada), displayDate(item.dataAltaEfetiva),
+            row(admissions, [displayDate(item.dataEntrada), displayDate(item.dataPrevistaAlta), displayDate(item.dataAltaEfetiva),
                 rooms.get(item.quartoId) ?? item.quartoId, professionals.get(item.profissionalId) ?? item.profissionalId,
                 item.situacao, item.observacoes]);
         }
@@ -39,6 +56,7 @@ form.addEventListener('submit', async event => {
     } catch (error) {
         status.textContent = error.message;
     } finally {
+        select.disabled = false;
         button.disabled = false;
     }
 });
