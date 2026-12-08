@@ -25,7 +25,8 @@ duplicadas. O banco inicia sem cadastros de demonstração.
 ## Demonstrar a entrega
 
 1. Cadastre pacientes e profissionais. Crie um quarto e confira a lista de vagas.
-2. Agende uma consulta e tente agendar o mesmo paciente no mesmo horário com outro profissional.
+2. Consulte o horário do profissional em Atendimentos, agende uma consulta e verifique que o horário
+   ficou indisponível. Tente agendar o mesmo paciente no mesmo horário com outro profissional.
 3. Registre duas emergências com prioridades diferentes e filtre os atendimentos.
 4. Agende uma cirurgia com sala e fim previsto. Tente reservar a mesma sala em um intervalo
    sobreposto para outro paciente e cirurgião. Cancele a primeira e repita.
@@ -48,6 +49,10 @@ A migração V303 adiciona sala e fim previsto às cirurgias. A V304 garante a
 unicidade da internação ativa. A documentação detalha o
 [agendamento](docs/AgendaSprint3.md), os [filtros e indicadores](docs/Sprint3Mateus.md)
 e as [internações](docs/EntregaSprint3.md).
+
+A [conferência do enunciado](docs/ConformidadeTrabalhoPratico.md) relaciona os
+campos, as operações e as sete regras de negócio aos módulos e testes. Também
+explica a escolha do H2 relacional em arquivo.
 
 ## Equipe
 
