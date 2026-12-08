@@ -52,7 +52,7 @@ class AtendimentoTest {
         assertThatThrownBy(() -> rotina().encaminhar("Cardiologia")).isInstanceOf(RegraNegocioException.class);
     }
     @Test void cirurgiaNaoConcluiSemInicioENaoAceitaClinico() {
-        var c = new Cirurgia(1L, 2L, inicio, "Procedimento", "Geral", "Pre");
+        var c = new Cirurgia(1L, 2L, inicio, "Procedimento", "Geral", "Pre", "S1", inicio.plusHours(1));
         assertThatThrownBy(() -> c.alterarSituacao(SituacaoAtendimento.CONCLUIDA, inicio)).isInstanceOf(RegraNegocioException.class);
         assertThatThrownBy(() -> c.validarProfissional(profissional(CategoriaProfissional.CLINICO_GERAL, "Clinica")))
             .isInstanceOf(RegraNegocioException.class);

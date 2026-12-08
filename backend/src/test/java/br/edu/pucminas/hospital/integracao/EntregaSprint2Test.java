@@ -81,7 +81,7 @@ class EntregaSprint2Test {
         mvc.perform(get("/profissionais").param("inicio", inicio))
             .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         mvc.perform(post("/consultas").contentType(APPLICATION_JSON).content(mapper.writeValueAsString(consulta(inicio))))
-            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("REGRA_NEGOCIO"));
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("ATENDIMENTO_INDISPONIVEL"));
     }
     @Test void enumsNumericosSaoRejeitadosEmTodosOsNovosContratos() throws Exception {
         String rotina = mapper.writeValueAsString(consulta("2026-11-20T16:00:00"));

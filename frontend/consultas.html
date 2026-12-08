@@ -3,94 +3,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Consultas - Sistema Hospitalar</title>
+    <title>Atendimentos - Sistema Hospitalar</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
     <header>
         <h1>Sistema Hospitalar</h1>
-        <p>Protótipo inicial - Sprint 1</p>
     </header>
 
     <nav aria-label="Navegação principal">
         <a href="index.html">Início</a>
         <a href="pacientes.html">Pacientes</a>
         <a href="profissionais.html">Profissionais</a>
-        <a href="consultas.html" aria-current="page">Consultas</a>
+        <a href="consultas.html" aria-current="page">Atendimentos</a>
         <a href="internacoes.html">Internações</a>
         <a href="quartos.html">Quartos</a>
         <a href="historico.html">Histórico</a>
+        <a href="indicadores.html">Indicadores</a>
     </nav>
 
     <main id="conteudo" tabindex="-1">
-        <p class="prototype-notice">Protótipo estático: dados fictícios. Os formulários não salvam informações e as ações estão desabilitadas.</p>
-        <h2>Consultas</h2>
-        <p>Agendamento e visualização inicial de consultas.</p>
-
+        <h2>Atendimentos</h2>
         <section class="panel">
-            <h3>Agendar consulta</h3>
-            <form>
-                <label for="paciente">Paciente</label>
-                <select id="paciente" name="paciente">
-                    <option>Selecione um paciente</option>
-                    <option>João Silva</option>
-                    <option>Maria Souza</option>
-                </select>
-
-                <label for="profissional-responsavel">Profissional responsável</label>
-                <select id="profissional-responsavel" name="profissional-responsavel">
-                    <option>Selecione um profissional</option>
-                    <option>Ana Costa</option>
-                    <option>Carlos Lima</option>
-                </select>
-
-                <label for="data">Data</label>
-                <input id="data" name="data" type="date">
-
-                <label for="horario">Horário</label>
-                <input id="horario" name="horario" type="time">
-
-                <label for="motivo-da-consulta">Motivo da consulta</label>
-                <input id="motivo-da-consulta" name="motivo-da-consulta" type="text" placeholder="Motivo">
-
-                <label for="observacoes-medicas">Observações médicas</label>
-                <textarea id="observacoes-medicas" name="observacoes-medicas" rows="4" placeholder="Observações"></textarea>
-
-                <button type="button" disabled>Agendar</button>
+            <h3>Registrar atendimento</h3>
+            <form id="atendimento">
+                <label>Modalidade
+                    <select name="modalidade">
+                        <option value="ROTINA">Consulta de rotina</option>
+                        <option value="ESPECIALIZADA">Consulta especializada</option>
+                        <option value="EMERGENCIA">Emergência</option>
+                        <option value="CIRURGIA">Cirurgia</option>
+                    </select>
+                </label>
+                <label>Paciente <select name="pacienteId" required></select></label>
+                <label>Profissional <select name="profissionalId" required></select></label>
+                <label>Início previsto ou entrada <input name="inicioPrevisto" type="datetime-local" required></label>
+                <label>Motivo ou descrição <input name="motivo" maxlength="1000" required></label>
+                <label hidden>Especialidade <input name="especialidade" maxlength="120"></label>
+                <label hidden>Prioridade
+                    <select name="prioridade">
+                        <option value="BAIXA">Baixa</option><option value="MODERADA">Moderada</option>
+                        <option value="ALTA">Alta</option><option value="CRITICA">Crítica</option>
+                    </select>
+                </label>
+                <label hidden>Sala cirúrgica <input name="salaCirurgica" maxlength="60" placeholder="Ex.: S1"></label>
+                <label hidden>Fim previsto <input name="fimPrevisto" type="datetime-local"></label>
+                <label hidden>Tipo de cirurgia <input name="tipoCirurgia" maxlength="120"></label>
+                <label hidden>Observações pré-operatórias <textarea name="observacoesPreOperatorias" maxlength="4000"></textarea></label>
+                <button disabled>Registrar</button>
             </form>
-            <p>O agendamento deverá verificar a disponibilidade do profissional. Não será permitido agendar dois atendimentos na mesma data e horário.</p>
+            <p id="resultado" role="status"></p>
         </section>
-
+        <section class="panel" id="edicao" hidden>
+            <h3>Editar atendimento</h3>
+            <form id="editar">
+                <label>Ação <select name="acao"></select></label>
+                <label>Data e hora <input name="momento" type="datetime-local"></label>
+                <label>Observações <textarea name="observacoes" maxlength="4000"></textarea></label>
+                <label>Encaminhamento <input name="encaminhamento" maxlength="120"></label>
+                <label>Observações pós-operatórias <textarea name="observacoesPosOperatorias" maxlength="4000"></textarea></label>
+                <button>Salvar</button>
+            </form>
+        </section>
         <section class="panel">
-            <h3>Consultas agendadas</h3>
-            <div class="table-container" role="region" aria-label="Tabela de dados com rolagem horizontal" tabindex="0">
-                <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Paciente</th>
-                            <th scope="col">Profissional</th>
-                            <th scope="col">Data</th>
-                            <th scope="col">Horário</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>João Silva</td>
-                            <td>Ana Costa</td>
-                            <td>08/10/2026</td>
-                            <td>09:00</td>
-                        </tr>
-                        <tr>
-                            <td>Maria Souza</td>
-                            <td>Carlos Lima</td>
-                            <td>09/10/2026</td>
-                            <td>14:30</td>
-                        </tr>
-                    </tbody>
+            <h3>Atendimentos registrados</h3>
+            <form id="filtros-atendimentos">
+                <label>Paciente <select name="pacienteId"></select></label>
+                <label>Profissional <select name="profissionalId"></select></label>
+                <label>Situação
+                    <select name="situacao">
+                        <option value="">Todas</option>
+                        <option value="AGENDADA">Agendada</option>
+                        <option value="CONFIRMADA">Confirmada</option>
+                        <option value="AGUARDANDO">Aguardando</option>
+                        <option value="EM_ATENDIMENTO">Em atendimento</option>
+                        <option value="CONCLUIDA">Concluída</option>
+                        <option value="CANCELADA">Cancelada</option>
+                        <option value="NAO_COMPARECEU">Não compareceu</option>
+                    </select>
+                </label>
+                <button>Filtrar</button>
+            </form>
+            <p id="filtros-status" role="status"></p>
+            <div class="table-container" role="region" aria-label="Atendimentos" tabindex="0">
+                <table id="atendimentos">
+                    <thead><tr><th>Modalidade</th><th>Paciente</th><th>Profissional</th><th>Data e hora</th>
+                        <th>Situação</th><th>Prioridade ou sala</th><th>Ações</th></tr></thead>
+                    <tbody></tbody>
                 </table>
             </div>
         </section>
     </main>
+    <script type="module" src="js/atendimentos.js"></script>
 </body>
 </html>

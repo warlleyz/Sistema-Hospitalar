@@ -10,93 +10,69 @@
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
     <header>
         <h1>Sistema Hospitalar</h1>
-        <p>Protótipo inicial - Sprint 1</p>
+        <p>Gestão de quartos e internações</p>
     </header>
 
     <nav aria-label="Navegação principal">
         <a href="index.html">Início</a>
         <a href="pacientes.html">Pacientes</a>
         <a href="profissionais.html">Profissionais</a>
-        <a href="consultas.html">Consultas</a>
+        <a href="consultas.html">Atendimentos</a>
         <a href="internacoes.html" aria-current="page">Internações</a>
         <a href="quartos.html">Quartos</a>
         <a href="historico.html">Histórico</a>
+        <a href="indicadores.html">Indicadores</a>
     </nav>
 
     <main id="conteudo" tabindex="-1">
-        <p class="prototype-notice">Protótipo estático: dados fictícios. Os formulários não salvam informações e as ações estão desabilitadas.</p>
+
         <h2>Internações</h2>
-        <p>Registro e visualização inicial das internações.</p>
-
+        <p id="mensagem" role="status" aria-live="polite"></p>
         <section class="panel">
-            <h3>Nova internação</h3>
-            <form>
+            <h3 id="titulo-form">Nova internação</h3>
+            <form id="form-internacao">
                 <label for="paciente">Paciente</label>
-                <select id="paciente" name="paciente">
-                    <option>Selecione um paciente</option>
-                    <option>João Silva</option>
-                    <option>Maria Souza</option>
-                </select>
-
-                <label for="profissional-responsavel">Profissional responsável</label>
-                <select id="profissional-responsavel" name="profissional-responsavel">
-                    <option>Selecione um profissional</option>
-                    <option>Ana Costa</option>
-                    <option>Carlos Lima</option>
-                </select>
-
+                <select id="paciente" name="pacienteId" required></select>
+                <label for="profissional">Profissional responsável</label>
+                <select id="profissional" name="profissionalId" required></select>
                 <label for="quarto">Quarto</label>
-                <input id="quarto" name="quarto" type="text" placeholder="Número do quarto">
-
-                <label for="data-de-entrada">Data de entrada</label>
-                <input id="data-de-entrada" name="data-de-entrada" type="date">
-
-                <label for="data-prevista-de-alta">Data prevista de alta</label>
-                <input id="data-prevista-de-alta" name="data-prevista-de-alta" type="date">
-
-                <label for="data-efetiva-de-alta">Data efetiva de alta</label>
-                <input id="data-efetiva-de-alta" name="data-efetiva-de-alta" type="date">
-
+                <select id="quarto" name="quartoId" required></select>
+                <label for="entrada">Data de entrada</label>
+                <input id="entrada" name="dataEntrada" type="date" required>
+                <label for="previsao">Data prevista de alta</label>
+                <input id="previsao" name="dataPrevistaAlta" type="date">
                 <label for="observacoes">Observações</label>
-                <textarea id="observacoes" name="observacoes" rows="4" placeholder="Observações"></textarea>
-
-                <button type="button" disabled>Registrar</button>
+                <textarea id="observacoes" name="observacoes" rows="4" maxlength="4000"></textarea>
+                <button id="salvar" type="submit">Registrar</button>
+                <button id="cancelar" type="button">Cancelar edição</button>
             </form>
-            <p>A alta efetiva fica em branco enquanto o paciente estiver internado. A entrada exige vaga no quarto, respeitando sua capacidade.</p>
+            <p>Na edição, paciente, quarto e entrada são preservados. A previsão de alta não libera vaga.</p>
         </section>
-
         <section class="panel">
-            <h3>Internações atuais</h3>
-            <div class="table-container" role="region" aria-label="Tabela de dados com rolagem horizontal" tabindex="0">
+            <h3 id="titulo-alta">Alta</h3>
+            <form id="form-alta" hidden>
+                <label for="alta">Data efetiva de alta</label>
+                <input id="alta" name="dataAltaEfetiva" type="date" required>
+                <button type="submit">Confirmar alta</button>
+                <button id="cancelar-alta" type="button">Cancelar</button>
+            </form>
+            <p id="ocupacao" aria-live="polite"></p>
+        </section>
+        <section class="panel">
+            <h3>Internações e histórico</h3>
+            <label for="situacao">Situação</label>
+            <select id="situacao"><option value="">Todas</option><option value="ATIVA">Ativas</option><option value="ENCERRADA">Encerradas</option></select>
+            <label for="historico-paciente">Histórico do paciente (Selecione para mostrar todos)</label>
+            <select id="historico-paciente"></select>
+            <button id="atualizar" type="button">Atualizar</button>
+            <div class="table-container" role="region" aria-label="Internações e histórico" tabindex="0">
                 <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Paciente</th>
-                            <th scope="col">Profissional</th>
-                            <th scope="col">Quarto</th>
-                            <th scope="col">Entrada</th>
-                            <th scope="col">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>João Silva</td>
-                            <td>Ana Costa</td>
-                            <td>201</td>
-                            <td>05/10/2026</td>
-                            <td>Internado</td>
-                        </tr>
-                        <tr>
-                            <td>Maria Souza</td>
-                            <td>Carlos Lima</td>
-                            <td>104</td>
-                            <td>02/10/2026</td>
-                            <td>Internado</td>
-                        </tr>
-                    </tbody>
+                    <thead><tr><th scope="col">ID</th><th scope="col">Paciente</th><th scope="col">Profissional</th><th scope="col">Quarto</th><th scope="col">Entrada</th><th scope="col">Previsão de alta</th><th scope="col">Alta efetiva</th><th scope="col">Situação</th><th scope="col">Observações</th><th scope="col">Ações</th></tr></thead>
+                    <tbody></tbody>
                 </table>
             </div>
         </section>
     </main>
+    <script type="module" src="js/internacoes.js"></script>
 </body>
 </html>

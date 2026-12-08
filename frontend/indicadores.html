@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indicadores - Sistema Hospitalar</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+    <header><h1>Sistema Hospitalar</h1><p>Gestão hospitalar - Sprint 3</p></header>
+    <nav aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="pacientes.html">Pacientes</a>
+        <a href="profissionais.html">Profissionais</a>
+        <a href="consultas.html">Atendimentos</a>
+        <a href="internacoes.html">Internações</a>
+        <a href="quartos.html">Quartos</a>
+        <a href="historico.html">Histórico</a>
+        <a href="indicadores.html" aria-current="page">Indicadores</a>
+    </nav>
+    <main id="conteudo" tabindex="-1">
+        <h2>Indicadores gerenciais</h2>
+        <section class="panel">
+            <h3>Consultas realizadas</h3>
+            <form id="periodo">
+                <label for="inicio">Início (inclusive)</label>
+                <input id="inicio" name="inicio" type="datetime-local" required>
+                <label for="fim">Fim (exclusivo)</label>
+                <input id="fim" name="fim" type="datetime-local" required>
+                <button type="submit">Consultar indicadores</button>
+            </form>
+            <p>São contadas apenas consultas concluídas pela data efetiva de término.</p>
+            <p id="status" role="status" aria-live="polite"></p>
+            <p>Total: <strong id="consultas">—</strong></p>
+        </section>
+        <section class="panel">
+            <h3>Atendimentos por modalidade (todos os registros)</h3>
+            <ul id="modalidades"></ul>
+        </section>
+        <section class="panel">
+            <h3>Quartos (ocupação atual)</h3>
+            <p>Disponíveis: <strong id="disponiveis">—</strong></p>
+            <p>Ocupados: <strong id="ocupados">—</strong></p>
+            <p>Um quarto parcialmente ocupado tem pacientes e ainda tem vagas; por isso pode ser contado nos dois indicadores.</p>
+        </section>
+        <section class="panel">
+            <h3>Atendimentos por profissional (todos os registros)</h3>
+            <ul id="profissionais"></ul>
+        </section>
+    </main>
+    <script type="module" src="js/indicadores.js"></script>
+</body>
+</html>

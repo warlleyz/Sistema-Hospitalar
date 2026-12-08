@@ -29,10 +29,19 @@ class AtualizacaoBancoTest {
         var horario = LocalDateTime.of(2026, 11, 20, 10, 0, 0, 123456000);
         jdbc.update("INSERT INTO atendimento(id, modalidade, paciente_id, profissional_id, inicio_previsto, motivo, situacao) VALUES (1, 'ROTINA', 1, 1, ?, 'Preservado', 'AGENDADA')", horario);
         jdbc.update("INSERT INTO reserva_agenda(atendimento_id, profissional_id, inicio_previsto) VALUES (1, 1, ?)", horario);
+        jdbc.update("INSERT INTO internacao(paciente_id, profissional_id, quarto_id, data_entrada, data_alta_efetiva) VALUES (1, 1, 1, '2026-11-18', '2026-11-19'), (1, 1, 2, '2026-11-20', NULL)");
         Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").outOfOrder(true).load().migrate();
         assertThat(jdbc.queryForList("SELECT tipo FROM quarto ORDER BY numero", String.class))
             .containsExactly("INDIVIDUAL", "COLETIVO");
         assertThat(jdbc.queryForObject("SELECT motivo FROM atendimento WHERE id = 1", String.class)).isEqualTo("Preservado");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM internacao", Long.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT quarto_id FROM internacao WHERE data_alta_efetiva IS NOT NULL", Long.class))
+            .isEqualTo(1);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO internacao(paciente_id, profissional_id, quarto_id, data_entrada) VALUES (1, 1, 1, '2026-11-21')"))
+            .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("UPDATE internacao SET data_alta_efetiva = '2026-11-21' WHERE data_alta_efetiva IS NULL");
+        jdbc.update("INSERT INTO internacao(paciente_id, profissional_id, quarto_id, data_entrada) VALUES (1, 1, 1, '2026-11-22')");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM internacao", Long.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject("SELECT inicio_previsto FROM reserva_agenda WHERE atendimento_id = 1", Timestamp.class)
             .toLocalDateTime()).isEqualTo(horario);
         var preciso = horario.withNano(123456789);

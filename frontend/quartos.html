@@ -10,85 +10,51 @@
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
     <header>
         <h1>Sistema Hospitalar</h1>
-        <p>Protótipo inicial - Sprint 1</p>
+        <p>Gestão de quartos e internações</p>
     </header>
 
     <nav aria-label="Navegação principal">
         <a href="index.html">Início</a>
         <a href="pacientes.html">Pacientes</a>
         <a href="profissionais.html">Profissionais</a>
-        <a href="consultas.html">Consultas</a>
+        <a href="consultas.html">Atendimentos</a>
         <a href="internacoes.html">Internações</a>
         <a href="quartos.html" aria-current="page">Quartos</a>
         <a href="historico.html">Histórico</a>
+        <a href="indicadores.html">Indicadores</a>
     </nav>
 
     <main id="conteudo" tabindex="-1">
-        <p class="prototype-notice">Protótipo estático: dados fictícios. Os formulários não salvam informações e as ações estão desabilitadas.</p>
+
         <h2>Quartos</h2>
-        <p>Cadastro visual e disponibilidade dos quartos hospitalares.</p>
-
+        <p id="mensagem" role="status" aria-live="polite"></p>
         <section class="panel">
-            <h3>Novo quarto</h3>
-            <form>
-                <label for="numero-identificacao">Número de identificação</label>
-                <input id="numero-identificacao" name="numeroIdentificacao" type="text" placeholder="Ex.: 101">
-
+            <h3 id="titulo-form">Novo quarto</h3>
+            <form id="form-quarto">
+                <label for="numero">Número de identificação</label>
+                <input id="numero" name="numero" required maxlength="32">
                 <label for="andar">Andar</label>
-                <input id="andar" name="andar" type="number" placeholder="Ex.: 1">
-
-                <label for="capacidade-maxima">Capacidade máxima de pacientes</label>
-                <input id="capacidade-maxima" name="capacidadeMaxima" type="number" min="1" placeholder="Ex.: 2">
-
-                <button type="button" disabled>Cadastrar</button>
+                <input id="andar" name="andar" type="number" required step="1">
+                <label for="capacidade">Capacidade máxima</label>
+                <input id="capacidade" name="capacidadeMaxima" type="number" required min="1" step="1">
+                <button id="salvar" type="submit">Cadastrar</button>
+                <button id="cancelar" type="button">Cancelar edição</button>
             </form>
-            <p>A situação e as vagas serão calculadas a partir das internações ativas. Este formulário é apenas um protótipo.</p>
+            <p>O tipo é calculado pela capacidade: individual para 1 paciente e coletivo a partir de 2.</p>
         </section>
-
         <section class="panel">
             <h3>Quartos cadastrados</h3>
-            <div class="table-container" role="region" aria-label="Tabela de dados com rolagem horizontal" tabindex="0">
+            <label><input id="com-vagas" type="checkbox"> Somente quartos com vagas</label>
+            <button id="atualizar" type="button">Atualizar</button>
+            <div class="table-container" role="region" aria-label="Quartos" tabindex="0">
                 <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Número</th>
-                            <th scope="col">Andar</th>
-                            <th scope="col">Capacidade</th>
-                            <th scope="col">Ocupação atual</th>
-                            <th scope="col">Vagas</th>
-                            <th scope="col">Situação</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>101</td>
-                            <td>1º</td>
-                            <td>2 pacientes</td>
-                            <td>0 pacientes</td>
-                            <td>2</td>
-                            <td>Disponível</td>
-                        </tr>
-                        <tr>
-                            <td>104</td>
-                            <td>1º</td>
-                            <td>1 paciente</td>
-                            <td>1 paciente</td>
-                            <td>0</td>
-                            <td>Ocupado</td>
-                        </tr>
-                        <tr>
-                            <td>201</td>
-                            <td>2º</td>
-                            <td>2 pacientes</td>
-                            <td>1 paciente</td>
-                            <td>1</td>
-                            <td>Ocupado</td>
-                        </tr>
-                    </tbody>
+                    <thead><tr><th scope="col">ID</th><th scope="col">Número</th><th scope="col">Andar</th><th scope="col">Tipo</th><th scope="col">Capacidade</th><th scope="col">Ocupação atual</th><th scope="col">Vagas</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+                    <tbody></tbody>
                 </table>
             </div>
-            <p>Quartos ocupados podem ter vagas restantes. A ocupação não pode ultrapassar a capacidade máxima.</p>
+            <p>Quartos parcialmente ocupados também aparecem no filtro de vagas.</p>
         </section>
     </main>
+    <script type="module" src="js/quartos.js"></script>
 </body>
 </html>

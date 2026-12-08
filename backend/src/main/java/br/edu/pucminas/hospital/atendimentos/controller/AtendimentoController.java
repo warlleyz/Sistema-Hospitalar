@@ -33,8 +33,9 @@ public class AtendimentoController {
     }
     @GetMapping("/{recurso:consultas|emergencias|cirurgias}")
     public List<AtendimentoResposta> listar(@PathVariable String recurso, @RequestParam(required = false) @Positive Long pacienteId,
+        @RequestParam(required = false) @Positive Long profissionalId,
         @RequestParam(required = false) SituacaoAtendimento situacao) {
-        return service.listar(recurso, pacienteId, situacao);
+        return service.listar(recurso, pacienteId, profissionalId, situacao);
     }
     @GetMapping("/{recurso:consultas|emergencias|cirurgias}/{id}")
     public AtendimentoResposta consultar(@PathVariable String recurso, @PathVariable @Positive Long id) {

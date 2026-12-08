@@ -156,6 +156,14 @@ button:disabled {
     cursor: default;
 }
 
+form[hidden] {
+    display: none;
+}
+
+#com-vagas {
+    width: auto;
+}
+
 @media (max-width: 600px) {
     table {
         min-width: 560px;

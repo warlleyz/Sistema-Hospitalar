@@ -7,6 +7,7 @@ import br.edu.pucminas.hospital.quartos.model.Quarto;
 import br.edu.pucminas.hospital.quartos.repository.QuartoRepository;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +30,13 @@ public class QuartoService {
 
     @Transactional(readOnly = true)
     public List<QuartoResposta> listar() {
-        return repository.findAllByOrderByNumeroAscIdAsc().stream().map(this::resposta).toList();
+        return filtrar(quarto -> true);
+    }
+
+    @Transactional(readOnly = true)
+    public List<QuartoResposta> filtrar(Predicate<QuartoResposta> criterio) {
+        return repository.findAllByOrderByNumeroAscIdAsc().stream()
+            .map(this::resposta).filter(criterio).toList();
     }
 
     @Transactional(readOnly = true)
@@ -53,7 +60,7 @@ public class QuartoService {
     public void exigirVaga(Long quartoId) {
         var quarto = obterBloqueado(quartoId);
         if (ocupacao.ativasNoQuarto(quartoId) >= quarto.getCapacidadeMaxima())
-            throw new RegraNegocioException("Quarto sem vagas disponiveis.");
+            throw new QuartoSemVagasException();
     }
 
     public void bloquearExistente(Long quartoId) { obterBloqueado(quartoId); }

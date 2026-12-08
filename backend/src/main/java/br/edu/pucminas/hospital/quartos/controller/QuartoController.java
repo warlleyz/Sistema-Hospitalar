@@ -25,7 +25,9 @@ public class QuartoController {
     }
 
     @GetMapping
-    public List<QuartoResposta> listar() { return service.listar(); }
+    public List<QuartoResposta> listar(@RequestParam(defaultValue = "false") boolean comVagas) {
+        return service.filtrar(quarto -> !comVagas || quarto.vagasDisponiveis() > 0);
+    }
 
     @GetMapping("/{id}")
     public QuartoResposta consultar(@PathVariable @Positive Long id) { return service.consultar(id); }

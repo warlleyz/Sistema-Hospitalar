@@ -82,8 +82,30 @@ class AtendimentoApiTest {
     @Test void profissionaisDiferentesPodemUsarMesmoHorario() throws Exception {
         criar("consultas", rotina(1, 10));
         criar("consultas", rotina(2, 11));
+        mvc.perform(get("/consultas?pacienteId=2&profissionalId=11&situacao=AGENDADA"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].profissionalId").value(11));
+        mvc.perform(get("/consultas?pacienteId=2&profissionalId=10&situacao=AGENDADA"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/atendimentos/disponibilidade?profissionalId=10&inicio=2026-11-20T10:00:00"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.disponivel").value(false));
+    }
+    @Test void pacienteNaoPodeReservarMesmoHorarioComOutroProfissional() throws Exception {
+        long id = criar("consultas", rotina(1, 10));
+        mvc.perform(post("/consultas").contentType(MediaType.APPLICATION_JSON).content(rotina(1, 11)))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("ATENDIMENTO_INDISPONIVEL"));
+        transicao("consultas", id, "CANCELADA", null);
+        criar("consultas", rotina(1, 11));
+    }
+    @Test void pacienteNaoPodeIniciarOutroAtendimentoAntesDaConclusao() throws Exception {
+        long primeiro = criar("consultas", rotina(1, 10));
+        long segundo = criar("consultas", rotina(1, 11).replace("T10:00:00", "T11:00:00"));
+        transicao("consultas", primeiro, "EM_ATENDIMENTO", "2026-11-20T10:00:00");
+        mvc.perform(patch("/consultas/" + segundo + "/situacao").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"situacao\":\"EM_ATENDIMENTO\",\"momento\":\"2026-11-20T11:00:00\"}"))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("ATENDIMENTO_INDISPONIVEL"));
+        transicao("consultas", primeiro, "CONCLUIDA", "2026-11-20T11:00:00");
+        transicao("consultas", segundo, "EM_ATENDIMENTO", "2026-11-20T11:00:00");
     }
     @Test void especializadaExigeCompatibilidade() throws Exception {
         String json = "{\"tipo\":\"ESPECIALIZADA\",\"pacienteId\":1,\"profissionalId\":20,\"inicioPrevisto\":\"2026-11-20T10:00:00\",\"motivo\":\"Revisao\",\"especialidade\":\"Cardiologia\"}";
@@ -92,17 +114,19 @@ class AtendimentoApiTest {
         criar("consultas", json);
     }
     @Test void emergenciaFiltraFilaEConclui() throws Exception {
+        criar("emergencias", "{\"pacienteId\":2,\"profissionalId\":11,\"entrada\":\"2026-11-20T09:00:00\",\"motivo\":\"Dor\",\"prioridade\":\"BAIXA\"}");
         long id = criar("emergencias", "{\"pacienteId\":1,\"profissionalId\":10,\"entrada\":\"2026-11-20T10:00:00\",\"motivo\":\"Dor\",\"prioridade\":\"CRITICA\"}");
         mvc.perform(get("/emergencias?situacao=AGUARDANDO"))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].prioridade").value("CRITICA"));
         transicao("emergencias", id, "EM_ATENDIMENTO", "2026-11-20T10:01:00");
         transicao("emergencias", id, "CONCLUIDA", "2026-11-20T10:15:00");
-        mvc.perform(get("/emergencias?situacao=AGUARDANDO")).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/emergencias?situacao=AGUARDANDO")).andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].prioridade").value("BAIXA"));
     }
     @Test void cirurgiaExigeInicioECirurgiaoERegistraPos() throws Exception {
-        String json = "{\"pacienteId\":1,\"profissionalId\":30,\"inicioPrevisto\":\"2026-11-20T10:00:00\",\"descricao\":\"Procedimento\",\"tipoCirurgia\":\"Geral\",\"observacoesPreOperatorias\":\"Pre\"}";
+        String json = cirurgia(1, 30, "10:00", "11:00", "S1");
         mvc.perform(post("/cirurgias").contentType(MediaType.APPLICATION_JSON).content(json.replace(":30", ":10")))
-            .andExpect(status().isConflict());
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("PROFISSIONAL_INCOMPATIVEL"));
         long id = criar("cirurgias", json);
         mvc.perform(patch("/cirurgias/" + id + "/situacao").contentType(MediaType.APPLICATION_JSON)
             .content("{\"situacao\":\"CONCLUIDA\",\"momento\":\"2026-11-20T11:00:00\"}"))
@@ -113,6 +137,65 @@ class AtendimentoApiTest {
             .content("{\"observacoes\":\"Concluida\",\"observacoesPosOperatorias\":\"Estavel\"}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.observacoesPosOperatorias").value("Estavel"));
         mvc.perform(get("/consultas/" + id)).andExpect(status().isNotFound());
+    }
+    private String cirurgia(long paciente, long profissional, String inicio, String fim, String sala) {
+        return """
+            {"pacienteId":%d,"profissionalId":%d,"inicioPrevisto":"2026-11-20T%s:00",
+             "fimPrevisto":"2026-11-20T%s:00","salaCirurgica":"%s","descricao":"Procedimento","tipoCirurgia":"Geral"}
+            """.formatted(paciente, profissional, inicio, fim, sala);
+    }
+    @Test void cirurgiaBloqueiaSobreposicaoELiberaSalaAoCancelar() throws Exception {
+        long id = criar("cirurgias", cirurgia(1, 30, "10:00", "11:00", " s1 "));
+        var sobreposta = cirurgia(2, 31, "10:30", "11:30", "S1");
+        mvc.perform(post("/cirurgias").contentType(MediaType.APPLICATION_JSON).content(sobreposta))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("ATENDIMENTO_INDISPONIVEL"));
+        mvc.perform(post("/consultas").contentType(MediaType.APPLICATION_JSON)
+            .content(rotina(1, 10).replace("T10:00:00", "T10:30:00")))
+            .andExpect(status().isConflict());
+        long adjacente = criar("cirurgias", cirurgia(2, 31, "11:00", "12:00", "S1"));
+        mvc.perform(get("/cirurgias/" + adjacente)).andExpect(jsonPath("$.salaCirurgica").value("S1"))
+            .andExpect(jsonPath("$.fimPrevisto").exists());
+        transicao("cirurgias", adjacente, "CANCELADA", null);
+        transicao("cirurgias", id, "CANCELADA", null);
+        criar("cirurgias", sobreposta);
+    }
+    @Test void duasCirurgiasConcorrentesNaoReservamAMesmaSala() throws Exception {
+        var pool = Executors.newFixedThreadPool(2);
+        var prontas = new CountDownLatch(2);
+        var largada = new CountDownLatch(1);
+        try {
+            var primeira = pool.submit(() -> agendarEmParalelo(prontas, largada, 1L, 30L));
+            var segunda = pool.submit(() -> agendarEmParalelo(prontas, largada, 2L, 31L));
+            assertThat(prontas.await(5, TimeUnit.SECONDS)).isTrue();
+            largada.countDown();
+            assertThat(java.util.List.of(primeira.get(10, TimeUnit.SECONDS), segunda.get(10, TimeUnit.SECONDS)))
+                .containsExactlyInAnyOrder(true, false);
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reserva_agenda", Long.class)).isEqualTo(1);
+        } finally {
+            largada.countDown();
+            pool.shutdownNow();
+        }
+    }
+    private boolean agendarEmParalelo(CountDownLatch prontas, CountDownLatch largada, long paciente, long profissional)
+        throws InterruptedException {
+        prontas.countDown();
+        if (!largada.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("Sem largada");
+        try {
+            service.criarCirurgia(new NovaCirurgia(paciente, profissional, inicio, "Procedimento", "Geral",
+                null, "S1", inicio.plusHours(1)));
+            return true;
+        } catch (br.edu.pucminas.hospital.compartilhado.erros.AtendimentoIndisponivelException conflito) {
+            return false;
+        }
+    }
+    @Test void serveTelasEScriptsNaMesmaOrigemDaApi() throws Exception {
+        mvc.perform(get("/app/consultas.html")).andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("js/atendimentos.js")));
+        mvc.perform(get("/app/historico.html")).andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("js/historico.js")));
+        for (String script : new String[]{"api", "atendimentos", "historico"}) {
+            mvc.perform(get("/app/js/" + script + ".js")).andExpect(status().isOk());
+        }
     }
     @Test void rollbackNaoSalvaRegistroClinicoParcial() throws Exception {
         long id = criar("consultas", rotina(1, 10));

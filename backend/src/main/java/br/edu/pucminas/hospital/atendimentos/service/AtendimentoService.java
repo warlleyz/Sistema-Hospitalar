@@ -34,25 +34,35 @@ public class AtendimentoService implements ConsultaDisponibilidade {
         return criar(new Emergencia(p.pacienteId(), p.profissionalId(), p.entrada(), p.motivo(), p.prioridade()));
     }
     public AtendimentoResposta criarCirurgia(NovaCirurgia p) {
-        return criar(new Cirurgia(p.pacienteId(), p.profissionalId(), p.inicioPrevisto(), p.descricao(), p.tipoCirurgia(), p.observacoesPreOperatorias()));
+        return criar(new Cirurgia(p.pacienteId(), p.profissionalId(), p.inicioPrevisto(), p.descricao(),
+            p.tipoCirurgia(), p.observacoesPreOperatorias(), p.salaCirurgica(), p.fimPrevisto()));
     }
     private AtendimentoResposta criar(Atendimento a) {
         agenda.bloquear();
         cadastros.paciente(a.getPacienteId());
         a.validarProfissional(cadastros.profissional(a.getProfissionalId()));
-        if (agenda.ocupado(a.getProfissionalId(), a.getInicioPrevisto()))
-            throw new RegraNegocioException("Profissional ja possui atendimento neste horario.");
+        var inicio = a.getInicioPrevisto();
+        var fim = a instanceof Cirurgia c ? c.getFimPrevisto() : inicio;
+        if (agenda.profissionalOcupado(a.getProfissionalId(), inicio, fim))
+            throw new AtendimentoIndisponivelException("Profissional ja possui atendimento neste horario.");
+        if (agenda.pacienteOcupado(a.getPacienteId(), inicio, fim))
+            throw new AtendimentoIndisponivelException("Paciente ja possui atendimento neste horario.");
+        if (a instanceof Cirurgia c && agenda.salaOcupada(c.getSalaCirurgica(), inicio, fim))
+            throw new AtendimentoIndisponivelException("Sala cirurgica ja reservada neste periodo.");
         repository.saveAndFlush(a);
         agenda.reservar(a.getId(), a.getProfissionalId(), a.getInicioPrevisto());
         return AtendimentoResposta.de(a);
     }
     @Transactional(readOnly = true)
-    public List<AtendimentoResposta> listar(String recurso, Long paciente, SituacaoAtendimento situacao) {
+    public List<AtendimentoResposta> listar(String recurso, Long paciente, Long profissional, SituacaoAtendimento situacao) {
         if (paciente != null) cadastros.paciente(paciente);
+        if (profissional != null) cadastros.profissional(profissional);
         var registros = paciente == null ? repository.findAllByOrderByInicioPrevistoAscIdAsc()
             : repository.findByPacienteIdOrderByInicioPrevistoAscIdAsc(paciente);
+        var ordem = "emergencias".equals(recurso) ? CriteriosAtendimento.ordemEmergencias() : CriteriosAtendimento.ordemCronologica();
         return registros.stream().filter(a -> pertence(a, recurso))
-            .filter(a -> situacao == null || situacao == a.getSituacao()).map(AtendimentoResposta::de).toList();
+            .filter(CriteriosAtendimento.filtros(paciente, profissional, situacao))
+            .sorted(ordem).map(AtendimentoResposta::de).toList();
     }
     @Transactional(readOnly = true)
     public AtendimentoResposta consultar(String recurso, Long id) { return AtendimentoResposta.de(obter(recurso, id)); }
@@ -68,6 +78,10 @@ public class AtendimentoService implements ConsultaDisponibilidade {
         if (p.situacao() == SituacaoAtendimento.EM_ATENDIMENTO) {
             cadastros.paciente(a.getPacienteId());
             a.validarProfissional(cadastros.profissional(a.getProfissionalId()));
+            if (a.getSituacao() != SituacaoAtendimento.EM_ATENDIMENTO && agenda.pacienteEmAtendimento(a.getPacienteId()))
+                throw new AtendimentoIndisponivelException("Paciente ja esta em atendimento.");
+            if (a instanceof Cirurgia c && c.getSalaCirurgica() != null && agenda.salaEmUso(c.getSalaCirurgica(), id))
+                throw new AtendimentoIndisponivelException("Sala cirurgica em uso.");
         }
         a.alterarSituacao(p.situacao(), p.momento());
         if (!a.reservaHorario()) agenda.liberar(id);

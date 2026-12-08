@@ -10,44 +10,26 @@
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
     <header>
         <h1>Sistema Hospitalar</h1>
-        <p>Protótipo inicial - Sprint 1</p>
+        <p>Gestão hospitalar</p>
     </header>
 
     <nav aria-label="Navegação principal">
         <a href="index.html" aria-current="page">Início</a>
         <a href="pacientes.html">Pacientes</a>
         <a href="profissionais.html">Profissionais</a>
-        <a href="consultas.html">Consultas</a>
+        <a href="consultas.html">Atendimentos</a>
         <a href="internacoes.html">Internações</a>
         <a href="quartos.html">Quartos</a>
         <a href="historico.html">Histórico</a>
     </nav>
 
     <main id="conteudo" tabindex="-1">
-        <p class="prototype-notice">Protótipo estático: dados fictícios. Os formulários não salvam informações e as ações estão desabilitadas.</p>
-        <h2>Dashboard</h2>
-        <p>Visão geral das principais informações do hospital.</p>
-
-        <section class="cards">
-            <div class="card">
-                <h3>Pacientes</h3>
-                <p>2 cadastrados</p>
-            </div>
-
-            <div class="card">
-                <h3>Consultas</h3>
-                <p>2 agendadas</p>
-            </div>
-
-            <div class="card">
-                <h3>Internações</h3>
-                <p>2 pacientes</p>
-            </div>
-
-            <div class="card">
-                <h3>Quartos</h3>
-                <p>2 com vagas (3 vagas no total)</p>
-            </div>
+        <h2>Painel do hospital</h2>
+        <section class="cards" aria-label="Fluxos principais">
+            <article class="card"><h3><a href="pacientes.html">Pacientes</a></h3><p>Cadastrar e consultar pacientes.</p></article>
+            <article class="card"><h3><a href="consultas.html">Atendimentos</a></h3><p>Registrar consultas, emergências e cirurgias.</p></article>
+            <article class="card"><h3><a href="internacoes.html">Internações</a></h3><p>Registrar entradas e altas.</p></article>
+            <article class="card"><h3><a href="indicadores.html">Indicadores</a></h3><p>Consultar a atividade e a ocupação.</p></article>
         </section>
     </main>
 </body>

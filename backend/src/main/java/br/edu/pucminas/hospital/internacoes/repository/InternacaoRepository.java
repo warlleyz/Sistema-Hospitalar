@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface InternacaoRepository extends JpaRepository<Internacao, Long> {
+    boolean existsByPacienteIdAndDataAltaEfetivaIsNull(Long pacienteId);
     long countByQuartoIdAndDataAltaEfetivaIsNull(Long quartoId);
     List<Internacao> findAllByOrderByDataEntradaAscIdAsc();
     List<Internacao> findByPacienteIdOrderByDataEntradaAscIdAsc(Long pacienteId);

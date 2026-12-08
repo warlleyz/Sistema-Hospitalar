@@ -1,83 +1,56 @@
-# Sistema Hospitalar
+# Sistema Hospitalar — Sprint 3
 
-Trabalho prático de Programação Modular, Engenharia de Software, PUC Minas.
+Projeto de Programação Modular da PUC Minas. A aplicação reúne atendimentos,
+quartos, internações, histórico e indicadores em uma interface web conectada à API.
 
-## Sprint 2 — entrega integrada
+## Executar
 
-API REST com pacientes, profissionais da saúde, consultas de rotina e especializadas,
-emergências, cirurgias, quartos, internações, altas e histórico médico consolidado.
-As três frentes estão reunidas na `main`, preservando os commits dos integrantes.
+Requer JDK 25. A partir de `backend/`, execute:
 
-## Executar e testar
-
-Requer **JDK 25**. O Maven Wrapper baixa Maven e dependências no primeiro uso;
-não é necessário instalar Maven nem um servidor de banco separado.
-
-No **Git Bash**, a partir da raiz:
-
-```bash
-cd backend
-./mvnw clean verify
-./mvnw spring-boot:run
-```
-
-No **PowerShell**, a partir da raiz:
-
-```powershell
-cd backend
-.\mvnw.cmd clean verify
-.\mvnw.cmd spring-boot:run
-```
-
-O build integrado foi validado com **59 testes, sem falhas ou erros** e gera
-`backend/target/hospital-0.0.1-SNAPSHOT.jar`. Para executar o JAR a partir de `backend/`:
-
-```bash
-java -jar target/hospital-0.0.1-SNAPSHOT.jar
-```
-
-API em `http://localhost:8080`. Encerre com `Ctrl+C`. O banco relacional H2 é
-persistido em `backend/data/hospital.mv.db`, ignorado no Git. Os testes usam bancos
-separados e não apagam dados da aplicação. O caminho do banco é relativo: inicie
-sempre de `backend/`. Não há dados demonstrativos previamente cadastrados.
-
-## Recursos
-
-| Recurso | Finalidade |
-| --- | --- |
-| `/pacientes` | Cadastro, listagem, consulta e atualização |
-| `/profissionais` | Cadastro, categorias e filtros por especialidade/horário |
-| `/consultas` | Rotina, especializadas, estados e registros clínicos |
-| `/emergencias` | Prioridade e evolução do atendimento |
-| `/cirurgias` | Agendamento, execução e informações pré/pós-operatórias |
-| `/quartos` | Capacidade, tipos, ocupação e vagas |
-| `/internacoes` | Entrada, atualização, alta e histórico por paciente |
-| `/pacientes/{id}/historico` | Histórico médico consolidado |
-| `/atendimentos/disponibilidade` | Disponibilidade de profissional por início previsto |
-
-Cadastre primeiro pacientes e profissionais para registrar atendimentos e
-internações. Os IDs utilizados devem ser os retornados pela API. As regras e
-decisões de implementação estão na entrega consolidada.
-
-## Documentação de entrega
-
-- [Entrega consolidada, decisões e critérios](docs/EntregaSprint2.md).
-- [Diagrama de classes atualizado](docs/diagrama-classes.md).
-
-## Integrantes e contribuições
-
-| Integrante | Desenvolvimento | Contribuição |
+| Ambiente | Verificar e gerar o JAR | Iniciar a aplicação |
 | --- | --- | --- |
-| Warlley Silva Baião Braga | `main` | Fundação, atendimentos, agenda, histórico consolidado e integração final |
-| Mateus Andrade Motta | branch `mateus` | Pacientes, profissionais, categorias e busca por disponibilidade |
-| Luiz Gustavo Moura e Souza | branch `luiz` | Quartos, internações, ocupação, alta e respectivos testes |
+| PowerShell | `.\mvnw.cmd clean verify` | `.\mvnw.cmd spring-boot:run` |
+| Linux, macOS ou Git Bash | `./mvnw clean verify` | `./mvnw spring-boot:run` |
 
-## Sprint 1 e limites do escopo
+Abra [o painel do hospital](http://localhost:8080/app/index.html). O JAR gerado
+em `backend/target/hospital-0.0.1-SNAPSHOT.jar` também inclui as telas. Para
+executá-lo, permaneça em `backend/` e use
+`java -jar target/hospital-0.0.1-SNAPSHOT.jar`.
 
-As sete telas em [frontend/](frontend/index.html) permanecem como protótipo estático,
-com dados fictícios e ações desabilitadas; não estão conectadas à API. A Sprint 2
-fornece o backend solicitado pelo enunciado. A entrega consolidada explicita as
-decisões técnicas onde os PDFs não detalham as regras.
+O H2 cria o banco em `backend/data/hospital.mv.db`. O Flyway aplica as migrações
+ao iniciar. Faça uma cópia do banco existente antes de atualizar e consulte o
+[guia de quartos e internações](docs/EntregaSprint3.md) se houver internações ativas
+duplicadas. O banco inicia sem cadastros de demonstração.
 
-Preservados: [diagrama original](docs/sprint-1/diagrama-classes.svg),
-[Mermaid original](docs/sprint-1/diagrama-classes.md), [cartões CRC](docs/sprint-1/cartoes-crc.docx).
+## Demonstrar a entrega
+
+1. Cadastre pacientes e profissionais. Crie um quarto e confira a lista de vagas.
+2. Agende uma consulta e tente agendar o mesmo paciente no mesmo horário com outro profissional.
+3. Registre duas emergências com prioridades diferentes e filtre os atendimentos.
+4. Agende uma cirurgia com sala e fim previsto. Tente reservar a mesma sala em um intervalo
+   sobreposto para outro paciente e cirurgião. Cancele a primeira e repita.
+5. Registre uma internação, tente repetir a entrada do mesmo paciente em outro quarto,
+   dê alta e confira que a vaga foi liberada e o histórico preservado.
+6. Conclua uma consulta, abra Indicadores e selecione um período que inclua a conclusão.
+   Confira os totais por modalidade e profissional e a ocupação dos quartos.
+
+## Contratos da Sprint 3
+
+| Recurso | Uso |
+| --- | --- |
+| `/consultas`, `/emergencias`, `/cirurgias` | Atendimentos com filtros combináveis por paciente, profissional e situação. Emergências são ordenadas por prioridade. |
+| `/quartos?comVagas=true` | Quartos com vaga, incluindo quartos parcialmente ocupados. |
+| `/internacoes` | Entrada, edição, consulta e alta. O banco garante uma internação ativa por paciente. |
+| `/pacientes/{id}/historico` | Histórico consolidado de atendimentos e internações. |
+| `/indicadores?inicio=…&fim=…` | Consultas concluídas no período, atendimentos por modalidade e profissional e ocupação dos quartos. |
+
+A migração V303 adiciona sala e fim previsto às cirurgias. A V304 garante a
+unicidade da internação ativa. A documentação detalha o
+[agendamento](docs/AgendaSprint3.md), os [filtros e indicadores](docs/Sprint3Mateus.md)
+e as [internações](docs/EntregaSprint3.md).
+
+## Equipe
+
+- Warlley Silva Baião Braga — agenda, cirurgias, histórico e integração.
+- Mateus Andrade Motta — cadastros, critérios de consulta e indicadores.
+- Luiz Gustavo Moura e Souza — quartos, internações, altas e ocupação.
